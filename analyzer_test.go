@@ -1,126 +1,151 @@
 package analyzer
 
 import (
+	"math"
 	"reflect"
 	"testing"
 )
 
-func TestBookDatasetAnalyze(t *testing.T) {
+func TestGoldPriceSeries(t *testing.T) {
 	tests := []struct {
 		name           string
-		category       string
-		pages          []int
+		subject        string
+		prices         []float64
 		wantCount      int
-		wantSum        int
-		wantMin        int
-		wantMax        int
-		wantAverage    float64
-		wantCategories []CategoryCount
-		wantRepeats    []RepeatCount
+		wantSum        float64
+		wantMin        float64
+		wantMax        float64
+		wantAvg        float64
+		wantCategories []Category
+		wantRepeats    []Repeat
 		wantError      bool
 	}{
 		{
-			name:        "коректний набір із повторами",
-			category:    "Навчальні",
-			pages:       []int{150, 151, 400, 401, 800, 801, 150, 200},
-			wantCount:   8,
-			wantSum:     3053,
-			wantMin:     150,
-			wantMax:     801,
-			wantAverage: 381.625,
-			wantCategories: []CategoryCount{
-				{Name: "Короткі", Range: "20–150", Count: 2},
-				{Name: "Середні", Range: "151–400", Count: 3},
-				{Name: "Великі", Range: "401–800", Count: 2},
-				{Name: "Дуже великі", Range: "801–2000", Count: 1},
+			name:      "коректний набор",
+			subject:   "2025",
+			prices:    []float64{100, 199.99, 200, 299.99, 300, 449.99, 450, 600, 245.75, 245.75},
+			wantCount: 10,
+			wantSum:   3091.47,
+			wantMin:   100,
+			wantMax:   600,
+			wantAvg:   309.147,
+			wantCategories: []Category{
+				{Name: "Низька (100–199.99)", Count: 2},
+				{Name: "Помірна (200–299.99)", Count: 4},
+				{Name: "Висока (300–449.99)", Count: 2},
+				{Name: "Пікова (450–600)", Count: 2},
 			},
-			wantRepeats: []RepeatCount{{Pages: 150, Count: 2}},
+			wantRepeats: []Repeat{{Price: 245.75, Frequency: 2}},
 		},
 		{
-			name:        "граничні значення категорій",
-			category:    "Навчальні",
-			pages:       []int{150, 151, 400, 401, 800, 801},
-			wantCount:   6,
-			wantSum:     2703,
-			wantMin:     150,
-			wantMax:     801,
-			wantAverage: 450.5,
-			wantCategories: []CategoryCount{
-				{Name: "Короткі", Range: "20–150", Count: 1},
-				{Name: "Середні", Range: "151–400", Count: 2},
-				{Name: "Великі", Range: "401–800", Count: 2},
-				{Name: "Дуже великі", Range: "801–2000", Count: 1},
+			name:      "граничні значення категорій",
+			subject:   "2025",
+			prices:    []float64{100, 199.99, 200, 299.99, 300, 449.99, 450, 600, 250, 350},
+			wantCount: 10,
+			wantMin:   100,
+			wantMax:   600,
+			wantCategories: []Category{
+				{Name: "Низька (100–199.99)", Count: 2},
+				{Name: "Помірна (200–299.99)", Count: 3},
+				{Name: "Висока (300–449.99)", Count: 3},
+				{Name: "Пікова (450–600)", Count: 2},
 			},
-			wantRepeats: nil,
+			wantRepeats: []Repeat{},
 		},
 		{
-			name:        "набір без повторів",
-			category:    "Різні",
-			pages:       []int{20, 150, 151, 400, 401, 800, 801, 2000},
-			wantCount:   8,
-			wantSum:     4723,
-			wantMin:     20,
-			wantMax:     2000,
-			wantAverage: 590.375,
-			wantCategories: []CategoryCount{
-				{Name: "Короткі", Range: "20–150", Count: 2},
-				{Name: "Середні", Range: "151–400", Count: 2},
-				{Name: "Великі", Range: "401–800", Count: 2},
-				{Name: "Дуже великі", Range: "801–2000", Count: 2},
-			},
-			wantRepeats: nil,
+			name:        "набор без повторів",
+			subject:     "2025",
+			prices:      []float64{110, 220, 330, 440, 550},
+			wantCount:   5,
+			wantMin:     110,
+			wantMax:     550,
+			wantRepeats: []Repeat{},
 		},
 		{
-			name:      "порожній або недостатній набір",
-			category:  "Навчальні",
-			pages:     []int{20, 100, 200, 400},
+			name:        "набор з повтором",
+			subject:     "2025",
+			prices:      []float64{165.40, 245.75, 365.20, 515.85, 245.75},
+			wantCount:   5,
+			wantSum:     1537.95,
+			wantMin:     165.40,
+			wantMax:     515.85,
+			wantAvg:     307.59,
+			wantRepeats: []Repeat{{Price: 245.75, Frequency: 2}},
+		},
+		{
+			name:      "порожній набор",
+			subject:   "2025",
+			prices:    nil,
 			wantError: true,
 		},
 		{
-			name:      "значення поза предметним діапазоном",
-			category:  "Навчальні",
-			pages:     []int{20, 100, 200, 400, 2001},
+			name:      "недостатньо значень",
+			subject:   "2025",
+			prices:    []float64{100, 200, 300, 400},
+			wantError: true,
+		},
+		{
+			name:      "значення нижче диапазону",
+			subject:   "2025",
+			prices:    []float64{99.99, 200, 300, 400, 500},
+			wantError: true,
+		},
+		{
+			name:      "значення вище диапазону",
+			subject:   "2025",
+			prices:    []float64{100, 200, 300, 400, 600.01},
+			wantError: true,
+		},
+		{
+			name:      "NaN поза диапазоном",
+			subject:   "2025",
+			prices:    []float64{100, 200, 300, 400, math.NaN()},
 			wantError: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dataset, err := NewBookDataset(tt.category, tt.pages)
+			series, err := NewGoldPriceSeries(tt.subject, tt.prices)
 			if tt.wantError {
 				if err == nil {
-					t.Fatalf("очікувалась помилка, отримано nil")
+					t.Fatalf("очікувана помилка, отримано успіх")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("неочікувана помилка: %v", err)
+				t.Fatalf("неочікувана помилка конструктора: %v", err)
 			}
 
-			report, err := dataset.Analyze()
+			statistics, err := series.CalculateStatistics()
 			if err != nil {
-				t.Fatalf("неочікувана помилка аналізу: %v", err)
+				t.Fatalf("неочікувана помилка статистики: %v", err)
 			}
-			if report.Count != tt.wantCount {
-				t.Errorf("Count: очікувано %d, отримано %d", tt.wantCount, report.Count)
+			categories, err := series.CalculateCategories()
+			if err != nil {
+				t.Fatalf("неочікувана помилка категорій: %v", err)
 			}
-			if report.Sum != tt.wantSum {
-				t.Errorf("Sum: очікувано %d, отримано %d", tt.wantSum, report.Sum)
+			repeats := series.CalculateRepeats()
+			if tt.wantCount != 0 && statistics.Count != tt.wantCount {
+				t.Errorf("кількість: очікувана %d, отримана %d", tt.wantCount, statistics.Count)
 			}
-			if report.Min != tt.wantMin {
-				t.Errorf("Min: очікувано %d, отримано %d", tt.wantMin, report.Min)
+			if tt.wantSum != 0 && math.Abs(statistics.Sum-tt.wantSum) > 0.0001 {
+				t.Errorf("сума: очікувана %.4f, отримана %.4f", tt.wantSum, statistics.Sum)
 			}
-			if report.Max != tt.wantMax {
-				t.Errorf("Max: очікувано %d, отримано %d", tt.wantMax, report.Max)
+			if tt.wantMin != 0 && statistics.Min != tt.wantMin {
+				t.Errorf("мінімум: очікуваний %.2f, отриманий %.2f", tt.wantMin, statistics.Min)
 			}
-			if report.Average != tt.wantAverage {
-				t.Errorf("Average: очікувано %.3f, отримано %.3f", tt.wantAverage, report.Average)
+			if tt.wantMax != 0 && statistics.Max != tt.wantMax {
+				t.Errorf("максимум: очікуваний %.2f, отриманий %.2f", tt.wantMax, statistics.Max)
 			}
-			if !reflect.DeepEqual(report.Categories, tt.wantCategories) {
-				t.Errorf("Categories: очікувано %#v, отримано %#v", tt.wantCategories, report.Categories)
+			if tt.wantAvg != 0 && math.Abs(statistics.Average-tt.wantAvg) > 0.0001 {
+				t.Errorf("середнє: очікуване %.4f, отримане %.4f", tt.wantAvg, statistics.Average)
 			}
-			if !reflect.DeepEqual(report.Repeats, tt.wantRepeats) {
-				t.Errorf("Repeats: очікувано %#v, отримано %#v", tt.wantRepeats, report.Repeats)
+			if tt.wantCategories != nil && !reflect.DeepEqual(categories, tt.wantCategories) {
+				t.Errorf("категорії: очікувано %#v, отримано %#v", tt.wantCategories, categories)
+			}
+			if !reflect.DeepEqual(repeats, tt.wantRepeats) {
+				t.Errorf("повтори: очікувано %#v, отримано %#v", tt.wantRepeats, repeats)
 			}
 		})
 	}

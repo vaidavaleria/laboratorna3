@@ -1,135 +1,137 @@
 package analyzer
 
 import (
-	"errors"
+	"fmt"
+	"math"
 	"sort"
+	"strings"
+	"unicode/utf8"
 )
 
 const (
-	MinPages = 20
-	MaxPages = 2000
+	MinCount = 5
+	MaxCount = 100
+	MinPrice = 100.0
+	MaxPrice = 600.0
 )
 
-type BookDataset struct {
-	category string
-	Pages    []int
+type GoldPriceSeries struct {
+	Subject string
+	Prices  []float64
 }
 
-type CategoryCount struct {
+type Statistics struct {
+	Count   int
+	Sum     float64
+	Min     float64
+	Max     float64
+	Average float64
+}
+
+type Category struct {
 	Name  string
-	Range string
 	Count int
 }
 
-type RepeatCount struct {
-	Pages int
-	Count int
+type Repeat struct {
+	Price     float64
+	Frequency int
 }
 
-type BookReport struct {
-	Count      int
-	Sum        int
-	Min        int
-	Max        int
-	Average    float64
-	Pages      []int
-	Categories []CategoryCount
-	Repeats    []RepeatCount
+type AnalysisResult struct {
+	Subject    string
+	Prices     []float64
+	Statistics Statistics
+	Categories []Category
+	Repeats    []Repeat
 }
 
-func NewBookDataset(category string, pages []int) (*BookDataset, error) {
-	if len(pages) < 5 || len(pages) > 100 {
-		return nil, errors.New("кількість значень має бути від 5 до 100")
+func NewGoldPriceSeries(subject string, prices []float64) (GoldPriceSeries, error) {
+	subject = strings.TrimSpace(subject)
+	if subject == "" {
+		return GoldPriceSeries{}, fmt.Errorf("предметний параметр не може бути порожнім")
 	}
-	if category == "" {
-		return nil, errors.New("категорія книг не може бути порожньою")
+	if utf8.RuneCountInString(subject) > 100 {
+		return GoldPriceSeries{}, fmt.Errorf("предметний параметр не може перевищувати 100 символів")
 	}
-	for _, value := range pages {
-		if value < MinPages || value > MaxPages {
-			return nil, errors.New("кількість сторінок має бути в межах 20–2000")
+	if len(prices) < MinCount || len(prices) > MaxCount {
+		return GoldPriceSeries{}, fmt.Errorf("кількість значень має бути в межах %d–%d", MinCount, MaxCount)
+	}
+	for _, price := range prices {
+		if math.IsNaN(price) || math.IsInf(price, 0) || price < MinPrice || price > MaxPrice {
+			return GoldPriceSeries{}, fmt.Errorf("значення %v поза діапазоном 100–600 PLN", price)
 		}
 	}
-
-	copyPages := make([]int, len(pages))
-	copy(copyPages, pages)
-	return &BookDataset{category: category, Pages: copyPages}, nil
+	return GoldPriceSeries{Subject: subject, Prices: prices}, nil
 }
 
-func CategoryName(pages int) string {
-	switch {
-	case pages <= 150:
-		return "Коротка"
-	case pages <= 400:
-		return "Середня"
-	case pages <= 800:
-		return "Велика"
-	default:
-		return "Дуже велика"
+func (s GoldPriceSeries) CalculateStatistics() (Statistics, error) {
+	if len(s.Prices) == 0 {
+		return Statistics{}, fmt.Errorf("набір значень порожній")
 	}
-}
-
-func (d BookDataset) Analyze() (BookReport, error) {
-	if len(d.Pages) < 5 || len(d.Pages) > 100 {
-		return BookReport{}, errors.New("кількість значень має бути від 5 до 100")
-	}
-	report := BookReport{
-		Count: len(d.Pages),
-		Pages: append([]int(nil), d.Pages...),
-		Min:   d.Pages[0],
-		Max:   d.Pages[0],
-	}
-	for _, pages := range d.Pages {
-		report.Sum += pages
-		if pages < report.Min {
-			report.Min = pages
+	sum := 0.0
+	min := s.Prices[0]
+	max := s.Prices[0]
+	for _, price := range s.Prices {
+		sum += price
+		if price < min {
+			min = price
 		}
-		if pages > report.Max {
-			report.Max = pages
+		if price > max {
+			max = price
 		}
 	}
-	report.Average = float64(report.Sum) / float64(report.Count)
-	report.Categories = d.CategoryCounts()
-	report.Repeats = d.RepeatCounts()
-	return report, nil
+	return Statistics{
+		Count:   len(s.Prices),
+		Sum:     sum,
+		Min:     min,
+		Max:     max,
+		Average: sum / float64(len(s.Prices)),
+	}, nil
 }
 
-func (d BookDataset) CategoryCounts() []CategoryCount {
-	result := []CategoryCount{
-		{Name: "Короткі", Range: "20–150", Count: 0},
-		{Name: "Середні", Range: "151–400", Count: 0},
-		{Name: "Великі", Range: "401–800", Count: 0},
-		{Name: "Дуже великі", Range: "801–2000", Count: 0},
+func (s GoldPriceSeries) CalculateCategories() ([]Category, error) {
+	if len(s.Prices) == 0 {
+		return nil, fmt.Errorf("набір значень порожній")
 	}
-	for _, pages := range d.Pages {
+	low, moderate, high, peak := 0, 0, 0, 0
+	for _, price := range s.Prices {
 		switch {
-		case pages <= 150:
-			result[0].Count++
-		case pages <= 400:
-			result[1].Count++
-		case pages <= 800:
-			result[2].Count++
+		case price < 200:
+			low++
+		case price < 300:
+			moderate++
+		case price < 450:
+			high++
 		default:
-			result[3].Count++
+			peak++
 		}
 	}
-	return result
+	return []Category{
+		{Name: "Низька (100–199.99)", Count: low},
+		{Name: "Помірна (200–299.99)", Count: moderate},
+		{Name: "Висока (300–449.99)", Count: high},
+		{Name: "Пікова (450–600)", Count: peak},
+	}, nil
 }
 
-func (d BookDataset) RepeatCounts() []RepeatCount {
-	frequencies := make(map[int]int)
-	for _, pages := range d.Pages {
-		frequencies[pages]++
+func (s GoldPriceSeries) CalculateRepeats() []Repeat {
+	frequencies := make(map[float64]int)
+	for _, price := range s.Prices {
+		frequencies[price]++
 	}
-	values := make([]int, 0)
-	for pages, count := range frequencies {
-		if count > 1 {
-			values = append(values, pages)
+
+	repeatedPrices := make([]float64, 0)
+	for price, frequency := range frequencies {
+		if frequency > 1 {
+			repeatedPrices = append(repeatedPrices, price)
 		}
 	}
-	sort.Ints(values)
-	var result []RepeatCount
-	for _, pages := range values {
-		result = append(result, RepeatCount{Pages: pages, Count: frequencies[pages]})
+	sort.Float64s(repeatedPrices)
+
+	repeats := make([]Repeat, 0, len(repeatedPrices))
+	for _, price := range repeatedPrices {
+		repeats = append(repeats, Repeat{Price: price, Frequency: frequencies[price]})
 	}
-	return result
+	return repeats
 }
