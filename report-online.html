@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Звіт про ціну грама золота</title>
+  <style>
+    :root { color-scheme: light; --accent: #8a6500; --bg: #f6f3ea; --panel: #fff; --text: #202124; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px 32px; }
+    h1 { color: #5d4700; }
+    h2 { margin-top: 28px; }
+    .meta, .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .box, table { background: var(--panel); border: 1px solid #ddd5b8; border-radius: 10px; }
+    .box { padding: 14px; overflow-wrap: anywhere; }
+    .label { display: block; color: #666; font-size: 0.85rem; }
+    .value { display: block; margin-top: 4px; font-size: 1.08rem; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; overflow: hidden; }
+    th, td { padding: 10px; border-bottom: 1px solid #e8e4d8; text-align: left; }
+    th { background: #eee7cc; }
+    .table-wrap { overflow-x: auto; }
+    p { line-height: 1.55; }
+    @media (max-width: 600px) { main { margin: 8px auto; padding: 0 8px 20px; } th, td { padding: 8px 6px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Звіт про ціну грама золота</h1>
+  <p>Варіант №14: Ціна грама золота. Предметний параметр: 2025.</p>
+  <section class="meta" aria-label="Метадані набору">
+    <div class="box"><span class="label">Походження набору</span><span class="value">generator</span></div>
+    <div class="box"><span class="label">Режим поточного запуску</span><span class="value">online</span></div>
+    <div class="box"><span class="label">Час отримання даних</span><span class="value">2026-12-17T13:13:51&#43;02:00</span></div>
+    <div class="box"><span class="label">Час створення звіту</span><span class="value">2026-12-17T13:13:51&#43;02:00</span></div>
+  </section>
+
+  <h2>Основні показники</h2>
+  <section class="cards">
+    <div class="box"><span class="label">Кількість</span><span class="value">20</span></div>
+    <div class="box"><span class="label">Сума</span><span class="value">5917.20 PLN</span></div>
+    <div class="box"><span class="label">Мінімум</span><span class="value">109.46 PLN</span></div>
+    <div class="box"><span class="label">Максимум</span><span class="value">515.85 PLN</span></div>
+    <div class="box"><span class="label">Середнє</span><span class="value">295.86 PLN</span></div>
+  </section>
+
+  <h2>Повний набір значень</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Позиція</th><th>Ціна (PLN)</th></tr></thead>
+      <tbody>
+      <tr><td>1</td><td>165.40</td></tr><tr><td>2</td><td>430.46</td></tr><tr><td>3</td><td>466.34</td></tr><tr><td>4</td><td>152.84</td></tr><tr><td>5</td><td>261.50</td></tr><tr><td>6</td><td>398.17</td></tr><tr><td>7</td><td>113.72</td></tr><tr><td>8</td><td>424.60</td></tr><tr><td>9</td><td>365.20</td></tr><tr><td>10</td><td>184.89</td></tr><tr><td>11</td><td>420.90</td></tr><tr><td>12</td><td>131.53</td></tr><tr><td>13</td><td>258.60</td></tr><tr><td>14</td><td>245.75</td></tr><tr><td>15</td><td>219.83</td></tr><tr><td>16</td><td>298.86</td></tr><tr><td>17</td><td>109.46</td></tr><tr><td>18</td><td>245.75</td></tr><tr><td>19</td><td>507.55</td></tr><tr><td>20</td><td>515.85</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Предметні категорії</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Категорія</th><th>Кількість</th></tr></thead>
+      <tbody>
+      <tr><td>Низька (100–199.99)</td><td>6</td></tr><tr><td>Помірна (200–299.99)</td><td>6</td></tr><tr><td>Висока (300–449.99)</td><td>5</td></tr><tr><td>Пікова (450–600)</td><td>3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Повтори</h2>
+  
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Значення (PLN)</th><th>Частота</th></tr></thead>
+      <tbody>
+      <tr><td>245.75</td><td>2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+
+  <h2>Пояснення</h2>
+  <p>Кількість — число вихідних значень. Сума, мінімум, максимум і середнє обчислюються із збережених первинних чисел. У таблиці та картках числа показані з точністю до двох знаків після коми; вихідні дані в JSON не округлюються й можуть бути проаналізовані повторно. Категорії: низька 100–199.99, помірна 200–299.99, висока 300–449.99, пікова 450–600 PLN.</p>
+</main>
+</body>
+</html>

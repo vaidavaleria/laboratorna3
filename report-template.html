@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <style>
+    :root { color-scheme: light; --accent: #8a6500; --bg: #f6f3ea; --panel: #fff; --text: #202124; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px 32px; }
+    h1 { color: #5d4700; }
+    h2 { margin-top: 28px; }
+    .meta, .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .box, table { background: var(--panel); border: 1px solid #ddd5b8; border-radius: 10px; }
+    .box { padding: 14px; overflow-wrap: anywhere; }
+    .label { display: block; color: #666; font-size: 0.85rem; }
+    .value { display: block; margin-top: 4px; font-size: 1.08rem; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; overflow: hidden; }
+    th, td { padding: 10px; border-bottom: 1px solid #e8e4d8; text-align: left; }
+    th { background: #eee7cc; }
+    .table-wrap { overflow-x: auto; }
+    p { line-height: 1.55; }
+    @media (max-width: 600px) { main { margin: 8px auto; padding: 0 8px 20px; } th, td { padding: 8px 6px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{.Title}}</h1>
+  <p>Варіант №{{.VariantID}}: {{.VariantName}}. Предметний параметр: {{.Subject}}.</p>
+  <section class="meta" aria-label="Метадані набору">
+    <div class="box"><span class="label">Походження набору</span><span class="value">{{.Origin}}</span></div>
+    <div class="box"><span class="label">Режим поточного запуску</span><span class="value">{{.RunMode}}</span></div>
+    <div class="box"><span class="label">Час отримання даних</span><span class="value">{{.ObtainedAt}}</span></div>
+    <div class="box"><span class="label">Час створення звіту</span><span class="value">{{.GeneratedAt}}</span></div>
+  </section>
+
+  <h2>Основні показники</h2>
+  <section class="cards">
+    <div class="box"><span class="label">Кількість</span><span class="value">{{.Statistics.Count}}</span></div>
+    <div class="box"><span class="label">Сума</span><span class="value">{{printf "%.2f" .Statistics.Sum}} {{.Unit}}</span></div>
+    <div class="box"><span class="label">Мінімум</span><span class="value">{{printf "%.2f" .Statistics.Min}} {{.Unit}}</span></div>
+    <div class="box"><span class="label">Максимум</span><span class="value">{{printf "%.2f" .Statistics.Max}} {{.Unit}}</span></div>
+    <div class="box"><span class="label">Середнє</span><span class="value">{{printf "%.2f" .Statistics.Average}} {{.Unit}}</span></div>
+  </section>
+
+  <h2>Повний набір значень</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Позиція</th><th>Ціна ({{.Unit}})</th></tr></thead>
+      <tbody>
+      {{range .Values}}<tr><td>{{.Position}}</td><td>{{printf "%.2f" .Value}}</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Предметні категорії</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Категорія</th><th>Кількість</th></tr></thead>
+      <tbody>
+      {{range .Categories}}<tr><td>{{.Name}}</td><td>{{.Count}}</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Повтори</h2>
+  {{if .Repeats}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Значення ({{.Unit}})</th><th>Частота</th></tr></thead>
+      <tbody>
+      {{range .Repeats}}<tr><td>{{printf "%.2f" .Price}}</td><td>{{.Frequency}}</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}<p>Повторів немає.</p>{{end}}
+
+  <h2>Пояснення</h2>
+  <p>Кількість — число вихідних значень. Сума, мінімум, максимум і середнє обчислюються із збережених первинних чисел. У таблиці та картках числа показані з точністю до двох знаків після коми; вихідні дані в JSON не округлюються й можуть бути проаналізовані повторно. Категорії: низька 100–199.99, помірна 200–299.99, висока 300–449.99, пікова 450–600 PLN.</p>
+</main>
+</body>
+</html>
