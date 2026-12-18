@@ -15,6 +15,8 @@ const (
 	MaxPrice = 600.0
 )
 
+type AnalysisYear int
+
 type GoldPriceSeries struct {
 	Subject string
 	Prices  []float64
@@ -44,6 +46,24 @@ type AnalysisResult struct {
 	Statistics Statistics
 	Categories []Category
 	Repeats    []Repeat
+}
+
+func ParseAnalysisYear(value string) (AnalysisYear, error) {
+	value = strings.TrimSpace(value)
+	if len(value) != 4 {
+		return 0, fmt.Errorf("рік аналізу має складатися рівно з чотирьох цифр")
+	}
+	year := 0
+	for i := 0; i < len(value); i++ {
+		if value[i] < '0' || value[i] > '9' {
+			return 0, fmt.Errorf("рік аналізу має містити лише цифри 0–9")
+		}
+		year = year*10 + int(value[i]-'0')
+	}
+	if year < 1900 || year > 2100 {
+		return 0, fmt.Errorf("рік аналізу має бути в межах 1900–2100")
+	}
+	return AnalysisYear(year), nil
 }
 
 func NewGoldPriceSeries(subject string, prices []float64) (GoldPriceSeries, error) {

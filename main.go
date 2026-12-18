@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/goldprice"
 	"lab2_variant14_gold/analyzer"
@@ -17,7 +17,6 @@ import (
 const (
 	programName = "gold-price-analyzer"
 	version     = "2.0.0"
-	maxSubject  = 100
 )
 
 func main() {
@@ -54,7 +53,7 @@ func main() {
 		fmt.Fprintln(os.Stdout)
 		fmt.Fprintln(os.Stdout, "Параметри analyze:")
 		fmt.Fprintln(os.Stdout, "  --count    обов'язково, кількість значень від 5 до 100")
-		fmt.Fprintln(os.Stdout, "  --subject  обов'язково, непорожній предметний параметр")
+		fmt.Fprintln(os.Stdout, "  --subject  обов'язково, рік аналізу від 1900 до 2100")
 		fmt.Fprintln(os.Stdout, "  --seed     необов'язково, seed для відтворюваного генератора")
 		fmt.Fprintln(os.Stdout, "  --mode     online (типово) або offline")
 		fmt.Fprintln(os.Stdout, "  --save     новий JSON-файл; лише для online")
@@ -105,7 +104,7 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stdout)
 			fmt.Fprintln(stdout, "Параметри:")
 			fmt.Fprintln(stdout, "  --count    обов'язково, кількість значень від 5 до 100")
-			fmt.Fprintln(stdout, "  --subject  обов'язково, непорожній предметний параметр")
+			fmt.Fprintln(stdout, "  --subject  обов'язково, рік аналізу від 1900 до 2100")
 			fmt.Fprintln(stdout, "  --seed     необов'язково, seed для відтворюваного генератора")
 			fmt.Fprintln(stdout, "  --mode     online (типово) або offline")
 			fmt.Fprintln(stdout, "  --save     новий JSON-файл; лише для online")
@@ -250,15 +249,12 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "Помилка: count має бути в межах 5–100")
 			return 2
 		}
-		subject = strings.TrimSpace(subject)
-		if subject == "" {
-			fmt.Fprintln(stderr, "Помилка: --subject не може бути порожнім")
+		analysisYear, parseErr := analyzer.ParseAnalysisYear(subject)
+		if parseErr != nil {
+			fmt.Fprintf(stderr, "Помилка: некоректний --subject: %v\n", parseErr)
 			return 2
 		}
-		if utf8.RuneCountInString(subject) > maxSubject {
-			fmt.Fprintf(stderr, "Помилка: довжина --subject не може перевищувати %d символів\n", maxSubject)
-			return 2
-		}
+		subject = strconv.Itoa(int(analysisYear))
 		var prices []float64
 		if seedSet {
 			prices, err = goldprice.GenerateWithSeed(count, subject, seed)

@@ -6,6 +6,38 @@ import (
 	"testing"
 )
 
+func TestParseAnalysisYear(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    AnalysisYear
+		wantErr bool
+	}{
+		{name: "minimum", input: "1900", want: 1900},
+		{name: "maximum", input: "2100", want: 2100},
+		{name: "trimmed", input: " \t2025\n", want: 2025},
+		{name: "empty", input: "", wantErr: true},
+		{name: "too short", input: "999", wantErr: true},
+		{name: "too long", input: "02025", wantErr: true},
+		{name: "non-digit", input: "20a5", wantErr: true},
+		{name: "non-ASCII digits", input: "２０２５", wantErr: true},
+		{name: "below minimum", input: "1899", wantErr: true},
+		{name: "above maximum", input: "2101", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseAnalysisYear(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("ParseAnalysisYear(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+			if err == nil && got != tt.want {
+				t.Errorf("ParseAnalysisYear(%q) = %d, want %d", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestGoldPriceSeries(t *testing.T) {
 	tests := []struct {
 		name           string
