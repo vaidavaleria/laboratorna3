@@ -45,7 +45,20 @@ func newDataset(subject string, values []float64, obtainedAt time.Time, seed *in
 }
 
 func marshalDataset(dataset Dataset) ([]byte, error) {
-	data, err := json.MarshalIndent(dataset, "", "  ")
+	return marshalDatasetWithIndent(dataset, 2)
+}
+
+func marshalDatasetWithIndent(dataset Dataset, indent int) ([]byte, error) {
+	if indent != 0 && indent != 2 && indent != 4 {
+		return nil, fmt.Errorf("відступ має бути 0, 2 або 4")
+	}
+	var data []byte
+	var err error
+	if indent == 0 {
+		data, err = json.Marshal(dataset)
+	} else {
+		data, err = json.MarshalIndent(dataset, "", strings.Repeat(" ", indent))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("не вдалося сформувати JSON: %w", err)
 	}

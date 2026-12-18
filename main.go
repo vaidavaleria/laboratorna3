@@ -26,7 +26,7 @@ func main() {
 		args = args[1:]
 	}
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "Помилка: потрібна підкоманда analyze, help або version")
+		fmt.Fprintln(os.Stderr, "Помилка: потрібна підкоманда analyze, repack, help або version")
 		fmt.Fprintln(os.Stderr, "Спробуйте: go run . -- help")
 		os.Exit(2)
 	}
@@ -34,6 +34,8 @@ func main() {
 	switch args[0] {
 	case "analyze":
 		os.Exit(runAnalyze(args[1:], os.Stdout, os.Stderr))
+	case "repack":
+		os.Exit(runRepack(args[1:], os.Stdout, os.Stderr))
 	case "help":
 		if len(args) != 1 {
 			fmt.Fprintln(os.Stderr, "Помилка: підкоманда help не приймає параметрів")
@@ -48,6 +50,7 @@ func main() {
 		fmt.Fprintln(os.Stdout, "  go run . -- analyze --mode online --count 20 --subject \"2025\" --save dataset.json --report report.html")
 		fmt.Fprintln(os.Stdout, "  go run . -- analyze --mode offline")
 		fmt.Fprintln(os.Stdout, "  go run . -- analyze --mode offline --input dataset.json --report report-offline.html")
+		fmt.Fprintln(os.Stdout, "  go run . -- repack --input dataset.json --output formatted.json --indent 4")
 		fmt.Fprintln(os.Stdout, "  go run . -- analyze -h")
 		fmt.Fprintln(os.Stdout, "  go run . -- help")
 		fmt.Fprintln(os.Stdout, "  go run . -- version")
@@ -60,6 +63,11 @@ func main() {
 		fmt.Fprintln(os.Stdout, "  --save     новий JSON-файл; лише для online")
 		fmt.Fprintln(os.Stdout, "  --input    JSON-файл для offline; типово dataset.json")
 		fmt.Fprintln(os.Stdout, "  --report   новий самодостатній HTML-файл")
+		fmt.Fprintln(os.Stdout)
+		fmt.Fprintln(os.Stdout, "Параметри repack:")
+		fmt.Fprintln(os.Stdout, "  --input    обов'язковий шлях до вхідного JSON-набору")
+		fmt.Fprintln(os.Stdout, "  --output   обов'язковий шлях нового JSON-файла")
+		fmt.Fprintln(os.Stdout, "  --indent   обов'язковий відступ: 0 (компактно), 2 або 4 пробіли")
 		fmt.Fprintln(os.Stdout)
 		fmt.Fprintln(os.Stdout, "Наявні файли не перезаписуються.")
 		os.Exit(0)
@@ -341,6 +349,89 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintf(stdout, "HTML-звіт збережено: %s\n", reportPath)
 	}
+	return 0
+}
+
+func runRepack(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("repack", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.Usage = func() {}
+
+	inputPath := ""
+	outputPath := ""
+	indent := 0
+	flags.StringVar(&inputPath, "input", "", "шлях до вхідного JSON-набору")
+	flags.StringVar(&outputPath, "output", "", "шлях нового JSON-файла")
+	flags.IntVar(&indent, "indent", 0, "відступ: 0, 2 або 4 пробіли")
+
+	if err := flags.Parse(args); err != nil {
+		if err == flag.ErrHelp {
+			fmt.Fprintln(stdout, "Використання:")
+			fmt.Fprintln(stdout, "  go run . -- repack --input dataset.json --output formatted.json --indent 4")
+			fmt.Fprintln(stdout, "Параметри --input, --output і --indent обов'язкові.")
+			fmt.Fprintln(stdout, "--indent: 0 для компактного JSON, 2 або 4 пробіли на рівень.")
+			return 0
+		}
+		return 2
+	}
+	if flags.NArg() != 0 {
+		fmt.Fprintf(stderr, "Помилка: зайві аргументи: %s\n", strings.Join(flags.Args(), " "))
+		return 2
+	}
+
+	inputSet := false
+	outputSet := false
+	indentSet := false
+	flags.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "input":
+			inputSet = true
+		case "output":
+			outputSet = true
+		case "indent":
+			indentSet = true
+		}
+	})
+	if !inputSet {
+		fmt.Fprintln(stderr, "Помилка: обов'язковий прапорець --input не передано")
+		return 2
+	}
+	if !outputSet {
+		fmt.Fprintln(stderr, "Помилка: обов'язковий прапорець --output не передано")
+		return 2
+	}
+	if !indentSet {
+		fmt.Fprintln(stderr, "Помилка: обов'язковий прапорець --indent не передано")
+		return 2
+	}
+	if strings.TrimSpace(inputPath) == "" {
+		fmt.Fprintln(stderr, "Помилка: --input не може бути порожнім")
+		return 2
+	}
+	if strings.TrimSpace(outputPath) == "" {
+		fmt.Fprintln(stderr, "Помилка: --output не може бути порожнім")
+		return 2
+	}
+	if indent != 0 && indent != 2 && indent != 4 {
+		fmt.Fprintln(stderr, "Помилка: --indent має бути 0, 2 або 4")
+		return 2
+	}
+
+	dataset, err := readDataset(inputPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка читання даних: %v\n", err)
+		return 1
+	}
+	data, err := marshalDatasetWithIndent(dataset, indent)
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка форматування JSON: %v\n", err)
+		return 1
+	}
+	if err := writeNewFile(outputPath, data); err != nil {
+		fmt.Fprintf(stderr, "Помилка запису JSON-файла %q: %v\n", outputPath, err)
+		return 1
+	}
+	fmt.Fprintf(stdout, "JSON-набір переформатовано та збережено: %s\n", outputPath)
 	return 0
 }
 
