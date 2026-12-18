@@ -79,6 +79,17 @@ func TestExistingOutputIsNotReplaced(t *testing.T) {
 	}
 }
 
+func TestRunAnalyzeRejectsInvalidAnalysisYear(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := runAnalyze([]string{"--mode", "online", "--count", "5", "--subject", "1899", "--seed", "42"}, &stdout, &stderr)
+	if code != 2 {
+		t.Fatalf("очікувався code 2, отримано %d; stderr=%s", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "--subject") {
+		t.Fatalf("очікуване повідомлення про некоректний --subject, отримано: %s", stderr.String())
+	}
+}
+
 func TestRenderReportHasNoRepeatsAndZeroCategory(t *testing.T) {
 	dataset := newDataset("2025", []float64{110, 220, 330, 440, 550}, time.Date(2026, 12, 17, 13, 0, 0, 0, time.UTC), nil)
 	series, err := analyzer.NewGoldPriceSeries(dataset.Subject, dataset.Values)
